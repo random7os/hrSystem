@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Portal - HR Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+    <div class="portal-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>HR System</h2>
+                <p>Employee Portal</p>
+            </div>
+            <nav class="sidebar-nav">
+                <button class="nav-item active" onclick="showSection('dashboard')" data-section="dashboard">
+                    <span>&#9673;</span> Dashboard
+                </button>
+                <button class="nav-item" onclick="showSection('attendance')" data-section="attendance">
+                    <span>&#9201;</span> Attendance History
+                </button>
+                <button class="nav-item" onclick="showSection('leave')" data-section="leave">
+                    <span>&#128197;</span> Leave Management
+                </button>
+                <button class="nav-item" onclick="showSection('my-requests')" data-section="my-requests">
+                    <span>&#128203;</span> My Requests
+                </button>
+                <button class="nav-item" onclick="showSection('disciplinary')" data-section="disciplinary">
+                    <span>&#9888;</span> Disciplinary
+                </button>
+                <button class="nav-item" onclick="showSection('resignation')" data-section="resignation">
+                    <span>&#128221;</span> Resignation
+                </button>
+                <button class="nav-item" onclick="showSection('profile')" data-section="profile">
+                    <span>&#128100;</span> My Profile
+                </button>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="avatar" id="userAvatar"></div>
+                    <div>
+                        <div class="user-name" id="userName"></div>
+                        <div class="user-role" id="userRole"></div>
+                    </div>
+                </div>
+                <button class="btn btn-outline btn-sm btn-block" onclick="logout()">Sign Out</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- SUSPENDED BANNER -->
+            <div id="suspendedBanner" class="hidden" style="background:#fef3c7;border-bottom:2px solid #f59e0b;padding:12px 32px;display:flex;align-items:center;gap:12px;">
+                <span style="font-size:20px;">&#9888;</span>
+                <div>
+                    <strong style="color:#92400e;">Your account is suspended.</strong>
+                    <span style="color:#78350f;font-size:13px;"> You can view your information but cannot perform any actions (punch in/out, leave requests, etc.). Contact HR for more details.</span>
+                </div>
+            </div>
+            <!-- RESIGNATION PENDING BANNER -->
+            <div id="resignationBanner" class="hidden" style="background:#dbeafe;border-bottom:2px solid #3b82f6;padding:12px 32px;display:flex;align-items:center;gap:12px;">
+                <span style="font-size:20px;">&#128221;</span>
+                <div>
+                    <strong style="color:#1e40af;">Resignation Pending</strong>
+                    <span style="color:#1e3a5f;font-size:13px;"> — Your last working day is <strong id="resignBannerDate"></strong>. <span id="resignBannerDays"></span> days remaining.</span>
+                </div>
+            </div>
+            <!-- DASHBOARD SECTION -->
+            <div id="section-dashboard" class="section active">
+                <div class="page-header">
+                    <div>
+                        <h1>Dashboard</h1>
+                        <p class="subtitle">Welcome back! Here's your overview.</p>
+                    </div>
+                    <div style="font-size:28px;font-weight:700;color:var(--gray-900);font-variant-numeric:tabular-nums;" id="liveClock"></div>
+                </div>
+                <div class="page-body">
+                    <!-- Stats -->
+                    <div class="stats-grid" id="dashboardStats">
+                        <div class="stat-card">
+                            <div class="stat-icon blue">&#9201;</div>
+                            <div class="stat-value" id="statDaysWorked">0</div>
+                            <div class="stat-label">Days This Month</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon green">&#9203;</div>
+                            <div class="stat-value" id="statHoursWorked">0h</div>
+                            <div class="stat-label">Hours This Month</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon purple">&#128197;</div>
+                            <div class="stat-value" id="statAnnualLeft">21</div>
+                            <div class="stat-label">Annual Leave Days Left</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon yellow">&#127773;</div>
+                            <div class="stat-value" id="statSickLeft">14</div>
+                            <div class="stat-label">Sick Leave Days Left</div>
+                        </div>
+                    </div>
+
+                    <!-- Punch In/Out Card -->
+                    <div class="punch-card" id="punchCard">
+                        <div class="punch-clock" id="punchClock"></div>
+                        <div class="punch-date" id="punchDate"></div>
+                        <div class="punch-status" id="punchStatus">
+                            <span class="status-dot inactive"></span> Not checked in yet
+                        </div>
+                        <div id="sessionTimerWrap" class="hidden">
+                            <div class="session-duration">
+                                <div class="label">Session Duration</div>
+                                <div class="time" id="session-duration">00:00:00</div>
+                            </div>
+                        </div>
+                        <div class="punch-actions" style="margin-top:24px;">
+                            <button class="punch-btn punch-btn-in" id="btnPunchIn" onclick="punchIn()">
+                                <span class="btn-icon">&#9654;</span>
+                                PUNCH IN
+                            </button>
+                            <button class="punch-btn punch-btn-out hidden" id="btnPunchOut" onclick="punchOut()">
+                                <span class="btn-icon">&#9632;</span>
+                                PUNCH OUT
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Today's Logs -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Today's Attendance Logs</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-container">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Punch In</th>
+                                            <th>Punch Out</th>
+                                            <th>Duration</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="todayLogsBody">
+                                        <tr><td colspan="3" class="text-center text-muted">No logs yet today</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ATTENDANCE HISTORY SECTION -->
+            <div id="section-attendance" class="section hidden">
+                <div class="page-header">
+                    <div>
+                        <h1>My Attendance History</h1>
+                        <p class="subtitle">View and filter your past attendance records.</p>
+                    </div>
+                </div>
+                <div class="page-body">
+                    <div class="filters-bar">
+                        <div class="filter-group">
+                            <label>From:</label>
+                            <input type="date" id="myAttDateFrom">
+                        </div>
+                        <div class="filter-group">
+                            <label>To:</label>
+                            <input type="date" id="myAttDateTo">
+                        </div>
+                        <div class="filter-group">
+                            <button class="btn btn-primary btn-sm" onclick="loadAttendanceHistory()">Filter</button>
+                            <button class="btn btn-outline btn-sm" onclick="clearMyAttFilters()">Clear</button>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="table-container">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Punch In</th>
+                                            <th>Punch Out</th>
+                                            <th>Duration</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="attendanceHistoryBody">
+                                        <tr><td colspan="4" class="text-center text-muted">Loading...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="pagination" id="attendancePagination"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LEAVE SECTION -->
+            <div id="section-leave" class="section hidden">
+                <div class="page-header">
+                    <div>
+                        <h1>Leave Management</h1>
+                        <p class="subtitle">View balances and submit leave requests.</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="if(isSuspended()){showToast('Your account is suspended.','error');return;}openModal('leaveRequestModal')">&#10010; New Leave Request</button>
+                </div>
+                <div class="page-body">
+                    <div class="leave-balance-grid" id="leaveBalances">
+                        <div class="leave-card">
+                            <div class="leave-type">Annual Leave</div>
+                            <div class="leave-numbers">
+                                <span class="remaining" id="annualRemaining">--</span>
+                                <span class="total" id="annualTotal">/ 21 days</span>
+                            </div>
+                            <div class="progress-bar"><div class="progress-fill green" id="annualProgress" style="width:0%"></div></div>
+                        </div>
+                        <div class="leave-card">
+                            <div class="leave-type">Sick Leave</div>
+                            <div class="leave-numbers">
+                                <span class="remaining" id="sickRemaining">--</span>
+                                <span class="total" id="sickTotal">/ 14 days</span>
+                            </div>
+                            <div class="progress-bar"><div class="progress-fill yellow" id="sickProgress" style="width:0%"></div></div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h3>Leave Policy</h3></div>
+                        <div class="card-body">
+                            <ul style="list-style:disc;padding-left:20px;color:var(--gray-600);font-size:14px;line-height:2;">
+                                <li>Annual Leave: 21 days per calendar year (weekends excluded)</li>
+                                <li>Sick Leave: 14 days per calendar year (weekends excluded)</li>
+                                <li>Leave requests must be submitted in advance</li>
+                                <li>HR approval is required for all leave requests</li>
+                                <li>Leave balance is deducted only upon HR approval</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MY REQUESTS SECTION -->
+            <div id="section-my-requests" class="section hidden">
+                <div class="page-header">
+                    <div>
+                        <h1>My Leave Requests</h1>
+                        <p class="subtitle">Track your leave request history.</p>
+                    </div>
+                </div>
+                <div class="page-body">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="table-container">
+                                <table>
+                                    <thead>
+                                        <tr><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Status</th><th>Reviewed By</th><th>Action</th></tr>
+                                    </thead>
+                                    <tbody id="myRequestsBody">
+                                        <tr><td colspan="7" class="text-center text-muted">Loading...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DISCIPLINARY SECTION -->
+            <div id="section-disciplinary" class="section hidden">
+                <div class="page-header">
+                    <div>
+                        <h1>Disciplinary Record</h1>
+                        <p class="subtitle">View your disciplinary history.</p>
+                    </div>
+                </div>
+                <div class="page-body">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="table-container">
+                                <table>
+                                    <thead>
+                                        <tr><th>Date</th><th>Action Type</th><th>Reason</th><th>Issued By</th></tr>
+                                    </thead>
+                                    <tbody id="disciplinaryBody">
+                                        <tr><td colspan="4" class="text-center text-muted">Loading...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RESIGNATION SECTION -->
+            <div id="section-resignation" class="section hidden">
+                <div class="page-header">
+                    <div>
+                        <h1>Resignation</h1>
+                        <p class="subtitle">Submit or manage your resignation request.</p>
+                    </div>
+                </div>
+                <div class="page-body">
+                    <!-- Current Status -->
+                    <div class="card" id="resignationStatusCard">
+                        <div class="card-header"><h3>Resignation Status</h3></div>
+                        <div class="card-body" id="resignationStatusBody">
+                            Loading...
+                        </div>
+                    </div>
+
+                    <!-- Submit New Resignation (only if no pending resignation) -->
+                    <div class="card" id="resignationSubmitCard" style="margin-top:20px;">
+                        <div class="card-header"><h3>Submit Resignation</h3></div>
+                        <div class="card-body">
+                            <div style="background:var(--info-bg);border:1px solid var(--info);border-radius:var(--radius);padding:16px;margin-bottom:20px;">
+                                <p style="color:var(--info);font-size:14px;font-weight:600;margin-bottom:4px;">Important Notice</p>
+                                <ul style="color:var(--gray-600);font-size:13px;padding-left:20px;line-height:2;">
+                                    <li>You must provide at least <strong>30 days notice</strong> before your last working day.</li>
+                                    <li>Once submitted, your account access will be disabled on the resignation date.</li>
+                                    <li>You can cancel a pending resignation before the resignation date.</li>
+                                    <li>Please ensure a proper handover of your responsibilities.</li>
+                                </ul>
+                            </div>
+                            <form id="resignationForm" onsubmit="submitResignation(event)">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>Resignation Date (Last Working Day) *</label>
+                                        <input type="date" name="resignation_date" id="resignDateInput" required>
+                                        <div class="form-error" id="resignDateError" style="display:none;"></div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Earliest Allowed Date</label>
+                                        <input type="text" id="earliestDateDisplay" readonly style="background:var(--gray-100);">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Notes / Reason for Resignation</label>
+                                    <textarea name="notes" rows="4" placeholder="Please provide your reason for resignation and any additional notes..."></textarea>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="modal-footer" style="border-top:1px solid var(--gray-200);">
+                            <button class="btn btn-danger" onclick="document.getElementById('resignationForm').requestSubmit()">Submit Resignation</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MY PROFILE SECTION -->
+            <div id="section-profile" class="section hidden">
+                <div class="page-header">
+                    <div>
+                        <h1>My Profile</h1>
+                        <p class="subtitle">Your personal and employment information.</p>
+                    </div>
+                </div>
+                <div class="page-body">
+                    <div class="profile-header">
+                        <div class="profile-avatar" id="profileAvatar"></div>
+                        <div class="profile-info">
+                            <h2 id="profileName"></h2>
+                            <div class="profile-meta" id="profileMeta"></div>
+                        </div>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+                        <div class="card">
+                            <div class="card-header"><h3>Personal Information</h3></div>
+                            <div class="card-body">
+                                <table style="width:100%">
+                                    <tr><td style="width:40%;color:var(--gray-500);font-weight:600;">Full Name</td><td id="profFullName"></td></tr>
+                                    <tr><td style="color:var(--gray-500);font-weight:600;">National ID</td><td id="profNatId"></td></tr>
+                                    <tr><td style="color:var(--gray-500);font-weight:600;">Email</td><td id="profEmail"></td></tr>
+                                    <tr><td style="color:var(--gray-500);font-weight:600;">Date of Birth</td><td id="profDob"></td></tr>
+                                    <tr><td style="color:var(--gray-500);font-weight:600;">Phone</td><td id="profPhone"></td></tr>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><h3>Employment Information</h3></div>
+                            <div class="card-body">
+                                <table style="width:100%">
+                                    <tr><td style="width:40%;color:var(--gray-500);font-weight:600;">Department</td><td id="profDept"></td></tr>
+                                    <tr><td style="color:var(--gray-500);font-weight:600;">Position</td><td id="profPosition"></td></tr>
+                                    <tr><td style="color:var(--gray-500);font-weight:600;">Start Date</td><td id="profStartDate"></td></tr>
+                                    <tr><td style="color:var(--gray-500);font-weight:600;">Tenure</td><td id="profTenure"></td></tr>
+                                    <tr><td style="color:var(--gray-500);font-weight:600;">Status</td><td id="profStatus"></td></tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Stats -->
+                    <div class="stats-grid" style="margin-top:20px;">
+                        <div class="stat-card">
+                            <div class="stat-icon green">&#9989;</div>
+                            <div class="stat-value" id="profileDaysWorked">0</div>
+                            <div class="stat-label">Total Days Worked (This Month)</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon purple">&#128197;</div>
+                            <div class="stat-value" id="profileAnnualLeave">21</div>
+                            <div class="stat-label">Annual Leave Remaining</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon yellow">&#127773;</div>
+                            <div class="stat-value" id="profileSickLeave">14</div>
+                            <div class="stat-label">Sick Leave Remaining</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon blue">&#128196;</div>
+                            <div class="stat-value" id="profileRequests">0</div>
+                            <div class="stat-label">Pending Leave Requests</div>
+                        </div>
+                    </div>
+
+                    <!-- Resignation Info (shown if resigned/resignation pending) -->
+                    <div class="card" id="profileResignationCard" style="margin-top:20px;display:none;">
+                        <div class="card-header"><h3>Resignation Information</h3></div>
+                        <div class="card-body">
+                            <table style="width:100%">
+                                <tr><td style="width:40%;color:var(--gray-500);font-weight:600;">Status</td><td id="profResignStatus"></td></tr>
+                                <tr><td style="color:var(--gray-500);font-weight:600;">Last Working Day</td><td id="profResignDate"></td></tr>
+                                <tr><td style="color:var(--gray-500);font-weight:600;">Days Remaining</td><td id="profResignDays"></td></tr>
+                                <tr><td style="color:var(--gray-500);font-weight:600;">Submitted At</td><td id="profResignSubmitted"></td></tr>
+                                <tr><td style="color:var(--gray-500);font-weight:600;">Notes</td><td id="profResignNotes" style="white-space:pre-wrap;"></td></tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Leave Request Modal -->
+    <div class="modal-overlay" id="leaveRequestModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Submit Leave Request</h3>
+                <button class="modal-close" onclick="closeModal('leaveRequestModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="leaveRequestForm" onsubmit="submitLeaveRequest(event)">
+                    <div class="form-group">
+                        <label>Leave Type</label>
+                        <select name="leave_type" required>
+                            <option value="">Select type...</option>
+                            <option value="annual">Annual Leave</option>
+                            <option value="sick">Sick Leave</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Start Date</label>
+                            <input type="date" name="start_date" required>
+                        </div>
+                        <div class="form-group">
+                            <label>End Date</label>
+                            <input type="date" name="end_date" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Reason (optional)</label>
+                        <textarea name="reason" rows="3" placeholder="Enter reason for leave..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeModal('leaveRequestModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="document.getElementById('leaveRequestForm').requestSubmit()">Submit Request</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="assets/js/api.js"></script>
+    <script>
+        // Auth check
+        if (!api.isLoggedIn() || api.user.role === 'admin') {
+            window.location.href = 'index.html';
+        }
+
+        let myAttPage = 1;
+        let employeeStatus = api.user.status || 'active';
+
+        function isSuspended() { return employeeStatus === 'suspended'; }
+
+        // ============================================================
+        // Navigation
+        // ============================================================
+        function showSection(section) {
+            document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`section-${section}`).classList.remove('hidden');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.querySelector(`[data-section="${section}"]`).classList.add('active');
+
+            switch(section) {
+                case 'dashboard': loadDashboard(); break;
+                case 'attendance': loadAttendanceHistory(); break;
+                case 'leave': loadLeaveBalance(); break;
+                case 'my-requests': loadMyRequests(); break;
+                case 'disciplinary': loadDisciplinary(); break;
+                case 'resignation': loadResignation(); break;
+                case 'profile': loadProfile(); break;
+            }
+        }
+
+        function logout() {
+            api.clearAuth();
+            stopTimers();
+            window.location.href = 'index.html';
+        }
+
+        // ============================================================
+        // Initialize
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', async () => {
+            document.getElementById('userAvatar').textContent = getInitials(api.user.full_name);
+            document.getElementById('userName').textContent = api.user.full_name;
+            document.getElementById('userRole').textContent = api.user.role === 'admin' ? 'HR Admin' : 'Employee';
+            startClock('liveClock');
+
+            // Check resignation status on init
+            try {
+                const res = await api.get('/resignation/status');
+                if (res.success && res.data.has_resignation && employeeStatus === 'active') {
+                    employeeStatus = 'resignation_pending';
+                }
+            } catch(e) {}
+
+            // Show/hide suspended banner
+            if (isSuspended()) {
+                document.getElementById('suspendedBanner').classList.remove('hidden');
+            }
+
+            loadDashboard();
+        });
+
+        // ============================================================
+        // Dashboard & Punch
+        // ============================================================
+        async function loadDashboard() {
+            try {
+                const [statusRes, balanceRes] = await Promise.all([
+                    api.get('/attendance/status'),
+                    api.get('/leave/balance')
+                ]);
+
+                if (statusRes.success) {
+                    const { is_punched_in, active_session, today_logs, month_summary } = statusRes.data;
+                    updatePunchUI(is_punched_in, active_session);
+                    updateTodayLogs(today_logs);
+                    document.getElementById('statDaysWorked').textContent = month_summary.days_worked;
+                    document.getElementById('statHoursWorked').textContent = parseFloat(month_summary.total_hours).toFixed(1) + 'h';
+                }
+
+                if (balanceRes.success) {
+                    const b = balanceRes.data;
+                    document.getElementById('statAnnualLeft').textContent = b.annual_leave_remaining;
+                    document.getElementById('statSickLeft').textContent = b.sick_leave_remaining;
+                }
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+
+            const now = new Date();
+            document.getElementById('punchClock').textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            document.getElementById('punchDate').textContent = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        }
+
+        function updatePunchUI(isPunchedIn, activeSession) {
+            const statusEl = document.getElementById('punchStatus');
+            const punchInBtn = document.getElementById('btnPunchIn');
+            const punchOutBtn = document.getElementById('btnPunchOut');
+            const timerWrap = document.getElementById('sessionTimerWrap');
+
+            if (isPunchedIn && activeSession) {
+                statusEl.innerHTML = '<span class="status-dot active"></span> Currently checked in';
+                punchInBtn.classList.add('hidden');
+                punchOutBtn.classList.remove('hidden');
+                timerWrap.classList.remove('hidden');
+                startSessionTimer(activeSession.punch_in);
+            } else {
+                statusEl.innerHTML = '<span class="status-dot inactive"></span> Not checked in yet';
+                punchInBtn.classList.remove('hidden');
+                punchOutBtn.classList.add('hidden');
+                timerWrap.classList.add('hidden');
+            }
+        }
+
+        function updateTodayLogs(logs) {
+            const tbody = document.getElementById('todayLogsBody');
+            if (!logs || logs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted">No logs yet today</td></tr>';
+                return;
+            }
+            tbody.innerHTML = logs.map(log => `
+                <tr>
+                    <td>${formatDateTime(log.punch_in)}</td>
+                    <td>${log.punch_out ? formatDateTime(log.punch_out) : '<span class="badge-status badge-active">Active</span>'}</td>
+                    <td>${log.total_hours > 0 ? log.total_hours + 'h' : '-'}</td>
+                </tr>
+            `).join('');
+        }
+
+        async function punchIn() {
+            if (isSuspended()) { showToast('Your account is suspended. You cannot punch in.', 'error'); return; }
+            try {
+                const res = await api.post('/attendance/punch-in');
+                if (res.success) {
+                    showToast('Punched in successfully!', 'success');
+                    loadDashboard();
+                } else {
+                    showToast(res.message, 'error');
+                }
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function punchOut() {
+            if (isSuspended()) { showToast('Your account is suspended. You cannot punch out.', 'error'); return; }
+            try {
+                const res = await api.post('/attendance/punch-out');
+                if (res.success) {
+                    showToast(`Punched out! Total: ${res.data.total_hours}h`, 'success');
+                    loadDashboard();
+                } else {
+                    showToast(res.message, 'error');
+                }
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        // ============================================================
+        // Attendance History (with date filtering)
+        // ============================================================
+        async function loadAttendanceHistory() {
+            try {
+                const params = new URLSearchParams();
+                params.set('page', myAttPage);
+                params.set('limit', 20);
+                const from = document.getElementById('myAttDateFrom')?.value;
+                const to = document.getElementById('myAttDateTo')?.value;
+                if (from) params.set('date_from', from);
+                if (to) params.set('date_to', to);
+
+                const res = await api.get(`/attendance/my-history?${params}`);
+                if (res.success) {
+                    const { logs, pagination } = res.data;
+                    const tbody = document.getElementById('attendanceHistoryBody');
+                    if (!logs || logs.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">No attendance records found</td></tr>';
+                    } else {
+                        tbody.innerHTML = logs.map(log => `
+                            <tr>
+                                <td>${formatDate(log.date)}</td>
+                                <td>${formatDateTime(log.punch_in)}</td>
+                                <td>${log.punch_out ? formatDateTime(log.punch_out) : '<span class="badge-status badge-active">Active</span>'}</td>
+                                <td>${log.total_hours > 0 ? log.total_hours + 'h' : '-'}</td>
+                            </tr>
+                        `).join('');
+                    }
+                    renderMyAttPagination(pagination);
+                }
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        function clearMyAttFilters() {
+            document.getElementById('myAttDateFrom').value = '';
+            document.getElementById('myAttDateTo').value = '';
+            myAttPage = 1;
+            loadAttendanceHistory();
+        }
+
+        function renderMyAttPagination(pagination) {
+            const el = document.getElementById('attendancePagination');
+            if (!pagination || pagination.pages <= 1) { el.innerHTML = ''; return; }
+            let html = `<span class="page-info">Page ${pagination.page} of ${pagination.pages} (${pagination.total} records)</span><div class="page-buttons">`;
+            html += `<button class="page-btn" ${pagination.page <= 1 ? 'disabled' : ''} data-page="${pagination.page - 1}">&laquo;</button>`;
+            for (let i = 1; i <= pagination.pages; i++) {
+                if (i === 1 || i === pagination.pages || (i >= pagination.page - 2 && i <= pagination.page + 2)) {
+                    html += `<button class="page-btn ${i === pagination.page ? 'active' : ''}" data-page="${i}">${i}</button>`;
+                }
+            }
+            html += `<button class="page-btn" ${pagination.page >= pagination.pages ? 'disabled' : ''} data-page="${pagination.page + 1}">&raquo;</button></div>`;
+            el.innerHTML = html;
+            el.querySelectorAll('.page-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const p = parseInt(btn.dataset.page);
+                    if (p && p !== pagination.page) { myAttPage = p; loadAttendanceHistory(); }
+                });
+            });
+        }
+
+        // ============================================================
+        // Leave Management
+        // ============================================================
+        async function loadLeaveBalance() {
+            try {
+                const res = await api.get('/leave/balance');
+                if (res.success) {
+                    const b = res.data;
+                    document.getElementById('annualRemaining').textContent = b.annual_leave_remaining;
+                    document.getElementById('annualTotal').textContent = `/ ${b.annual_leave_total} days`;
+                    const annualPct = ((b.annual_leave_total - b.annual_leave_remaining) / b.annual_leave_total) * 100;
+                    const annualProg = document.getElementById('annualProgress');
+                    annualProg.style.width = annualPct + '%';
+                    annualProg.className = 'progress-fill ' + (annualPct > 80 ? 'red' : annualPct > 50 ? 'yellow' : 'green');
+
+                    document.getElementById('sickRemaining').textContent = b.sick_leave_remaining;
+                    document.getElementById('sickTotal').textContent = `/ ${b.sick_leave_total} days`;
+                    const sickPct = ((b.sick_leave_total - b.sick_leave_remaining) / b.sick_leave_total) * 100;
+                    const sickProg = document.getElementById('sickProgress');
+                    sickProg.style.width = sickPct + '%';
+                    sickProg.className = 'progress-fill ' + (sickPct > 80 ? 'red' : sickPct > 50 ? 'yellow' : 'green');
+                }
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function submitLeaveRequest(e) {
+            e.preventDefault();
+            if (isSuspended()) { showToast('Your account is suspended. You cannot submit leave requests.', 'error'); return; }
+            const form = document.getElementById('leaveRequestForm');
+            const data = Object.fromEntries(new FormData(form));
+
+            if (!data.leave_type || !data.start_date || !data.end_date) {
+                showToast('Please fill in all required fields', 'error');
+                return;
+            }
+            if (new Date(data.end_date) < new Date(data.start_date)) {
+                showToast('End date must be after start date', 'error');
+                return;
+            }
+
+            try {
+                const res = await api.post('/leave/request', data);
+                if (res.success) {
+                    showToast('Leave request submitted!', 'success');
+                    closeModal('leaveRequestModal');
+                    form.reset();
+                    loadLeaveBalance();
+                } else {
+                    showToast(res.message, 'error');
+                }
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        // ============================================================
+        // My Requests
+        // ============================================================
+        async function loadMyRequests() {
+            try {
+                const res = await api.get('/leave/my-requests');
+                if (res.success) {
+                    const tbody = document.getElementById('myRequestsBody');
+                    const requests = res.data;
+                    if (!requests || requests.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">No leave requests found</td></tr>';
+                        return;
+                    }
+                    tbody.innerHTML = requests.map(r => `
+                        <tr>
+                            <td>${leaveTypeLabel(r.leave_type)}</td>
+                            <td>${formatDate(r.start_date)}</td>
+                            <td>${formatDate(r.end_date)}</td>
+                            <td>${r.total_days}</td>
+                            <td>${statusBadge(r.status)}${r.rejection_reason && r.status === 'rejected' ? '<br><small class="text-danger">' + r.rejection_reason + '</small>' : ''}</td>
+                            <td>${r.reviewed_by_name || '-'}</td>
+                            <td>${r.status === 'pending' ? '<button class="btn btn-danger btn-sm" onclick="cancelLeave(' + r.id + ')">Cancel</button>' : '-'}</td>
+                        </tr>
+                    `).join('');
+                }
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function cancelLeave(id) {
+            if (!confirm('Are you sure you want to cancel this leave request?')) return;
+            try {
+                const res = await api.post(`/leave/request/${id}/cancel`);
+                if (res.success) {
+                    showToast('Leave request cancelled', 'success');
+                    loadMyRequests();
+                    loadLeaveBalance();
+                } else {
+                    showToast(res.message, 'error');
+                }
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        // ============================================================
+        // Disciplinary (using own endpoint)
+        // ============================================================
+        async function loadDisciplinary() {
+            try {
+                const res = await api.get('/disciplinary/my-record');
+                if (res.success) {
+                    const tbody = document.getElementById('disciplinaryBody');
+                    const actions = res.data;
+                    if (!actions || actions.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">No disciplinary records found. You have a clean record!</td></tr>';
+                        return;
+                    }
+                    tbody.innerHTML = actions.map(a => `
+                        <tr>
+                            <td>${formatDateTime(a.action_date)}</td>
+                            <td>${statusBadge(a.action_type)}</td>
+                            <td>${a.reason}</td>
+                            <td>${a.admin_name}</td>
+                        </tr>
+                    `).join('');
+                }
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        // ============================================================
+        // My Profile
+        // ============================================================
+        async function loadProfile() {
+            try {
+                const [profileRes, balanceRes, statusRes, requestsRes, resignRes] = await Promise.all([
+                    api.get('/auth/profile'),
+                    api.get('/leave/balance'),
+                    api.get('/attendance/status'),
+                    api.get('/leave/my-requests'),
+                    api.get('/resignation/status')
+                ]);
+
+                if (profileRes.success) {
+                    const p = profileRes.data;
+                    document.getElementById('profileAvatar').textContent = getInitials(p.full_name);
+                    document.getElementById('profileName').textContent = p.full_name;
+                    document.getElementById('profileMeta').innerHTML = `
+                        <span class="meta-item"><strong>Dept:</strong> ${p.department}</span>
+                        <span class="meta-item"><strong>Position:</strong> ${p.position}</span>
+                        <span class="meta-item"><strong>Status:</strong> ${statusBadge(p.status)}</span>
+                    `;
+                    document.getElementById('profFullName').textContent = p.full_name;
+                    document.getElementById('profNatId').textContent = p.national_id;
+                    document.getElementById('profEmail').textContent = p.email;
+                    document.getElementById('profDob').textContent = formatDate(p.date_of_birth);
+                    document.getElementById('profPhone').textContent = p.phone || '-';
+                    document.getElementById('profDept').textContent = p.department;
+                    document.getElementById('profPosition').textContent = p.position;
+                    document.getElementById('profStartDate').textContent = formatDate(p.employment_start_date);
+                    document.getElementById('profTenure').textContent = p.tenure.formatted;
+                    document.getElementById('profStatus').innerHTML = statusBadge(p.status);
+                }
+
+                if (statusRes.success) {
+                    document.getElementById('profileDaysWorked').textContent = statusRes.data.month_summary.days_worked;
+                }
+
+                if (balanceRes.success) {
+                    document.getElementById('profileAnnualLeave').textContent = balanceRes.data.annual_leave_remaining;
+                    document.getElementById('profileSickLeave').textContent = balanceRes.data.sick_leave_remaining;
+                }
+
+                if (requestsRes.success) {
+                    const pending = requestsRes.data.filter(r => r.status === 'pending');
+                    document.getElementById('profileRequests').textContent = pending.length;
+                }
+
+                const resCard = document.getElementById('profileResignationCard');
+                if (resignRes.success && resignRes.data.has_resignation) {
+                    const r = resignRes.data;
+                    const daysLeft = Math.max(0, r.days_remaining || 0);
+                    resCard.style.display = 'block';
+                    document.getElementById('profResignStatus').innerHTML = statusBadge(r.status);
+                    document.getElementById('profResignDate').textContent = formatDate(r.resignation_date);
+                    document.getElementById('profResignDays').textContent = r.status === 'completed' ? 'Completed' : r.status === 'cancelled' ? 'N/A' : daysLeft + ' days';
+                    document.getElementById('profResignSubmitted').textContent = r.submitted_at ? formatDateTime(r.submitted_at) : '-';
+                    document.getElementById('profResignNotes').textContent = r.notes || '-';
+                } else {
+                    resCard.style.display = 'none';
+                }
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        // ============================================================
+        // Resignation
+        // ============================================================
+        async function loadResignation() {
+            try {
+                const res = await api.get('/resignation/status');
+                const statusBody = document.getElementById('resignationStatusBody');
+                const submitCard = document.getElementById('resignationSubmitCard');
+
+                if (res.success && res.data.has_resignation) {
+                    const r = res.data;
+                    const daysLeft = Math.max(0, r.days_remaining || 0);
+                    const isCancelled = r.status === 'cancelled';
+                    const isCompleted = r.status === 'completed';
+                    const isPending = r.status === 'pending';
+
+                    statusBody.innerHTML = `
+                        <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;">
+                            <div style="flex:1;min-width:200px;">
+                                <label class="form-label">Status</label>
+                                <div style="margin-top:4px;">${statusBadge(r.status)}</div>
+                            </div>
+                            <div style="flex:1;min-width:200px;">
+                                <label class="form-label">Last Working Day</label>
+                                <div style="margin-top:4px;font-weight:600;">${formatDate(r.resignation_date)}</div>
+                            </div>
+                            <div style="flex:1;min-width:200px;">
+                                <label class="form-label">Days Remaining</label>
+                                <div style="margin-top:4px;font-weight:600;color:${daysLeft <= 7 ? 'var(--danger)' : daysLeft <= 14 ? 'var(--warning)' : 'var(--success)'};">
+                                    ${isCompleted ? 'Completed' : isCancelled ? 'N/A' : daysLeft + ' days'}
+                                </div>
+                            </div>
+                        </div>
+                        ${r.notes ? `<div style="margin-top:16px;"><label class="form-label">Notes</label><div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius-sm);padding:12px;margin-top:4px;color:var(--gray-700);white-space:pre-wrap;">${escapeHtml(r.notes)}</div></div>` : ''}
+                        ${r.submitted_at ? `<div style="margin-top:12px;font-size:12px;color:var(--gray-500);">Submitted: ${formatDateTime(r.submitted_at)}</div>` : ''}
+                    `;
+
+                    if (isPending && !isSuspended()) {
+                        submitCard.classList.remove('hidden');
+                        submitCard.innerHTML = `
+                            <div class="card-header"><h3>Cancel Resignation</h3></div>
+                            <div class="card-body">
+                                <p style="color:var(--gray-600);margin-bottom:16px;">You have a pending resignation scheduled for <strong>${formatDate(r.resignation_date)}</strong> (${daysLeft} days remaining). You may cancel it before the resignation date.</p>
+                            </div>
+                            <div class="modal-footer" style="border-top:1px solid var(--gray-200);">
+                                <button class="btn btn-primary" onclick="cancelResignation()">Cancel My Resignation</button>
+                            </div>
+                        `;
+                    } else {
+                        submitCard.classList.add('hidden');
+                    }
+                } else {
+                    // No resignation yet
+                    statusBody.innerHTML = '<p style="color:var(--gray-500);">You have not submitted a resignation request.</p>';
+                    submitCard.classList.remove('hidden');
+                    submitCard.innerHTML = `
+                        <div class="card-header"><h3>Submit Resignation</h3></div>
+                        <div class="card-body">
+                            <div style="background:var(--info-bg);border:1px solid var(--info);border-radius:var(--radius);padding:16px;margin-bottom:20px;">
+                                <p style="color:var(--info);font-size:14px;font-weight:600;margin-bottom:4px;">Important Notice</p>
+                                <ul style="color:var(--gray-600);font-size:13px;padding-left:20px;line-height:2;">
+                                    <li>You must provide at least <strong>30 days notice</strong> before your last working day.</li>
+                                    <li>Once submitted, your account access will be disabled on the resignation date.</li>
+                                    <li>You can cancel a pending resignation before the resignation date.</li>
+                                    <li>Please ensure a proper handover of your responsibilities.</li>
+                                </ul>
+                            </div>
+                            <form id="resignationForm" onsubmit="submitResignation(event)">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>Resignation Date (Last Working Day) *</label>
+                                        <input type="date" name="resignation_date" id="resignDateInput" required>
+                                        <div class="form-error" id="resignDateError" style="display:none;"></div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Earliest Allowed Date</label>
+                                        <input type="text" id="earliestDateDisplay" readonly style="background:var(--gray-100);">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Notes / Reason for Resignation</label>
+                                    <textarea name="notes" rows="4" placeholder="Please provide your reason for resignation and any additional notes..."></textarea>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="modal-footer" style="border-top:1px solid var(--gray-200);">
+                            <button class="btn btn-danger" onclick="document.getElementById('resignationForm').requestSubmit()">Submit Resignation</button>
+                        </div>
+                    `;
+
+                    // Set earliest date = today + 30
+                    const earliest = new Date();
+                    earliest.setDate(earliest.getDate() + 30);
+                    document.getElementById('resignDateInput').min = earliest.toISOString().split('T')[0];
+                    document.getElementById('earliestDateDisplay').value = earliest.toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+                }
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function submitResignation(e) {
+            e.preventDefault();
+            if (isSuspended()) { showToast('Your account is suspended. You cannot submit a resignation.', 'error'); return; }
+            const form = e.target;
+            const date = form.resignation_date.value;
+            const notes = form.notes.value;
+            const errEl = document.getElementById('resignDateError');
+            errEl.style.display = 'none';
+
+            if (!date) {
+                errEl.textContent = 'Please select a resignation date.';
+                errEl.style.display = 'block';
+                return;
+            }
+
+            // Client-side 30-day check
+            const chosen = new Date(date);
+            const today = new Date(); today.setHours(0,0,0,0);
+            const diff = Math.ceil((chosen - today) / (1000*60*60*24));
+            if (diff < 30) {
+                errEl.textContent = `You must provide at least 30 days notice. Selected date is only ${diff} day(s) from today.`;
+                errEl.style.display = 'block';
+                return;
+            }
+
+            try {
+                const res = await api.post('/resignation', { resignation_date: date, notes });
+                if (res.success) {
+                    showToast('Resignation submitted successfully!', 'success');
+                    loadResignation();
+                } else {
+                    errEl.textContent = res.message;
+                    errEl.style.display = 'block';
+                }
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function cancelResignation() {
+            if (!confirm('Are you sure you want to cancel your resignation?')) return;
+            try {
+                const res = await api.post('/resignation/cancel');
+                if (res.success) {
+                    showToast('Resignation cancelled.', 'success');
+                    loadResignation();
+                } else {
+                    showToast(res.message, 'error');
+                }
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        // Clock updater
+        setInterval(() => {
+            const now = new Date();
+            const el = document.getElementById('punchClock');
+            if (el) el.textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }, 1000);
+    </script>
+</body>
+</html>
